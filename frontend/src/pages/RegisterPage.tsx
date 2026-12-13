@@ -77,7 +77,7 @@ export function RegisterPage() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Start improving your resume and interview readiness from one clean workspace."
+      subtitle="Analyze your resume for ATS compatibility and job description match from one clean workspace."
     >
       <form className="space-y-5" onSubmit={handleSubmit}>
         {formError ? (

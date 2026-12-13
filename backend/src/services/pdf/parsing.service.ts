@@ -2,6 +2,9 @@ import fs from 'node:fs/promises';
 import { PDFParse } from 'pdf-parse';
 import type { ParserMetadata } from '../../modules/resumes/resume.model.js';
 
+export const EMPTY_PDF_PARSE_ERROR =
+  'No extractable text found. Scanned or image-only PDFs are not supported.';
+
 type ParsePdfResult = {
   parsedText: string;
   parserMetadata: ParserMetadata;
@@ -18,14 +21,38 @@ async function parsePdf(filePath: string): Promise<ParsePdfResult> {
 
   try {
     const parsedPdf = await parser.getText();
-    const parsedText = parsedPdf.text.trim();
+    const pageTexts = Array.isArray(parsedPdf.pages)
+      ? parsedPdf.pages.map((page) => (page?.text ?? '').trim()).filter(Boolean)
+      : [];
+    const parsedText =
+      pageTexts.length > 0
+        ? pageTexts.join('\n\n')
+        : Array.isArray(parsedPdf.pages)
+          ? ''
+          : (parsedPdf.text ?? '').trim();
+    const wordCount = countWords(parsedText);
+
+    if (!parsedText || wordCount === 0) {
+      return {
+        parsedText: '',
+        parserMetadata: {
+          parser: 'pdf-parse',
+          pageCount: parsedPdf.total,
+          wordCount: 0,
+          characterCount: 0,
+          parsedAt: new Date(),
+          success: false,
+          error: EMPTY_PDF_PARSE_ERROR,
+        },
+      };
+    }
 
     return {
       parsedText,
       parserMetadata: {
         parser: 'pdf-parse',
         pageCount: parsedPdf.total,
-        wordCount: countWords(parsedText),
+        wordCount,
         characterCount: parsedText.length,
         parsedAt: new Date(),
         success: true,

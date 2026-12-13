@@ -5,7 +5,9 @@ export const RESUME_STATUS = {
   PARSING: 'PARSING',
   PARSED: 'PARSED',
   PARSE_FAILED: 'PARSE_FAILED',
-  ANALYZED: 'ANALYZED',
+  STRUCTURING: 'STRUCTURING',
+  STRUCTURED: 'STRUCTURED',
+  STRUCTURE_FAILED: 'STRUCTURE_FAILED',
 } as const;
 
 export type ResumeStatus = (typeof RESUME_STATUS)[keyof typeof RESUME_STATUS];
@@ -29,8 +31,7 @@ export type Resume = {
   size: number;
   status: ResumeStatus;
   parsedText: string | null;
-  atsScore: number | null;
-  analysis: unknown | null;
+  parseError: string | null;
   parserMetadata: ParserMetadata | null;
   createdAt: Date;
   updatedAt: Date;
@@ -77,12 +78,8 @@ const resumeSchema = new Schema<Resume>(
       type: String,
       default: null,
     },
-    atsScore: {
-      type: Number,
-      default: null,
-    },
-    analysis: {
-      type: Schema.Types.Mixed,
+    parseError: {
+      type: String,
       default: null,
     },
     parserMetadata: {
@@ -94,5 +91,7 @@ const resumeSchema = new Schema<Resume>(
     timestamps: true,
   },
 );
+
+resumeSchema.index({ userId: 1, createdAt: -1 });
 
 export const ResumeModel = model<Resume>('Resume', resumeSchema);
