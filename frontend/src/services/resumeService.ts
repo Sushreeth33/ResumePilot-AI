@@ -34,6 +34,11 @@ export async function getResumeById(id: string) {
   return response.data.data;
 }
 
+export async function structureResume(id: string) {
+  const response = await api.post<ApiSuccessResponse<ResumeDetail>>(`/resumes/${id}/structure`);
+  return response.data.data;
+}
+
 export async function deleteResume(id: string) {
   const response = await api.delete<ApiSuccessResponse<DeleteResumeData>>(`/resumes/${id}`);
   return response.data.data;

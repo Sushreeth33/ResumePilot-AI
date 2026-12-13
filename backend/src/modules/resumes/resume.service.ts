@@ -4,6 +4,7 @@ import { HTTP_STATUS } from '../../constants/httpStatus.js';
 import { parsingService } from '../../services/pdf/parsing.service.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { RESUME_STATUS, ResumeModel, type ResumeDocument } from './resume.model.js';
+import { ResumeAnalysisModel } from '../resumeAnalysis/resumeAnalysis.model.js';
 import { resumeStructureService } from './resumeStructure.service.js';
 
 type CreateUploadedResumeInput = {
@@ -282,6 +283,11 @@ async function deleteUserResume(userId: string, resumeId: string) {
   if (!resume) {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Resume not found.', 'RESUME_NOT_FOUND');
   }
+
+  await ResumeAnalysisModel.deleteMany({
+    resumeId: resume._id,
+    userId: resume.userId,
+  });
 
   await deleteFileSafely(resume.storagePath);
 
