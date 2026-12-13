@@ -65,3 +65,17 @@ export const deleteResume = asyncHandler(async (request, response) => {
     data: result,
   });
 });
+
+export const structureResume = asyncHandler(async (request, response) => {
+  if (!request.user) {
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Authentication is required.', 'AUTH_REQUIRED');
+  }
+
+  const resume = await resumeService.structureUserResume(request.user.id, request.params.id);
+
+  response.status(HTTP_STATUS.OK).json({
+    success: true,
+    message: 'Resume structured successfully.',
+    data: resume,
+  });
+});

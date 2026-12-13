@@ -6,6 +6,7 @@ import { corsOptions } from './config/cors.js';
 import { env } from './config/env.js';
 import { errorMiddleware } from './middleware/error.middleware.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { resumeAnalysisRoutes } from './modules/resumeAnalysis/resumeAnalysis.routes.js';
 import { resumeRoutes } from './modules/resumes/resume.routes.js';
 
 export const app = express();
@@ -17,5 +18,6 @@ app.use(express.json());
 
 app.use('/api/auth', authRoutes);
 app.use('/api/resumes', resumeRoutes);
+app.use('/api/analyses', resumeAnalysisRoutes);
 
 app.use(errorMiddleware);

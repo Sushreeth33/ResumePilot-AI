@@ -31,4 +31,6 @@ export const env = {
   FRONTEND_ORIGINS: getEnvValue('FRONTEND_ORIGINS', ''),
   JWT_SECRET: getEnvValue('JWT_SECRET', '', true),
   JWT_EXPIRES_IN: getEnvValue('JWT_EXPIRES_IN', '1d', true),
+  GEMINI_API_KEY: getEnvValue('GEMINI_API_KEY', '', true),
+  GEMINI_MODEL: getEnvValue('GEMINI_MODEL', 'gemini-3.8-flash'),
 };

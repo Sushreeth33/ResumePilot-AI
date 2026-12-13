@@ -1,4 +1,5 @@
 import { Schema, model, type HydratedDocument, type Types } from 'mongoose';
+import type { StructuredResume } from '../../services/ai/gemini.client.js';
 
 export const RESUME_STATUS = {
   UPLOADED: 'UPLOADED',
@@ -31,6 +32,7 @@ export type Resume = {
   size: number;
   status: ResumeStatus;
   parsedText: string | null;
+  structuredResume: StructuredResume | null;
   parseError: string | null;
   parserMetadata: ParserMetadata | null;
   createdAt: Date;
@@ -76,6 +78,10 @@ const resumeSchema = new Schema<Resume>(
     },
     parsedText: {
       type: String,
+      default: null,
+    },
+    structuredResume: {
+      type: Schema.Types.Mixed,
       default: null,
     },
     parseError: {
