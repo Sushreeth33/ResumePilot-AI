@@ -1,4 +1,4 @@
-import { GoogleGenAI, type Schema } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, type Schema } from '@google/genai';
 import type { ZodType } from 'zod';
 import { env } from '../../config/env.js';
 import { HTTP_STATUS } from '../../constants/httpStatus.js';
@@ -43,7 +43,7 @@ type GenerateStructuredJsonOptions<T> = {
   zodSchema: ZodType<T>;
 };
 
-const GEMINI_REQUEST_TIMEOUT_MS = 45_000;
+const GEMINI_REQUEST_TIMEOUT_MS = 60_000;
 
 let cachedClient: GoogleGenAI | null = null;
 let cachedApiKey = '';
@@ -79,6 +79,7 @@ async function generateStructuredJson<T>({
   let rawText: string | undefined;
 
   try {
+    const isFlashLite = env.GEMINI_MODEL.toLowerCase().includes('flash-lite');
     const response = await ai.models.generateContent({
       model: env.GEMINI_MODEL,
       contents: userPrompt,
@@ -86,7 +87,7 @@ async function generateStructuredJson<T>({
         systemInstruction,
         responseMimeType: 'application/json',
         responseSchema,
-        thinkingConfig: { thinkingBudget: 0 },
+        ...(isFlashLite ? {} : { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }),
         abortSignal: AbortSignal.timeout(GEMINI_REQUEST_TIMEOUT_MS),
       },
     });
