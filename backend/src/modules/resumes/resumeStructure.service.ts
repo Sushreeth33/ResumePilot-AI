@@ -208,7 +208,7 @@ async function structureResumeText(rawText: string): Promise<StructuredResume> {
     .filter((line) => line !== null)
     .join('\n');
 
-  const structured = await geminiClient.generateStructuredJson({
+  const { data: structured } = await geminiClient.generateStructuredJson({
     systemInstruction: SYSTEM_INSTRUCTION,
     userPrompt,
     responseSchema: STRUCTURED_RESUME_RESPONSE_SCHEMA,

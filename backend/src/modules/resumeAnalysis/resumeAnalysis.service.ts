@@ -1,7 +1,6 @@
 import { Type, type Schema } from '@google/genai';
 import { Types } from 'mongoose';
 import { z } from 'zod';
-import { env } from '../../config/env.js';
 import { HTTP_STATUS } from '../../constants/httpStatus.js';
 import { geminiClient, type StructuredResume } from '../../services/ai/gemini.client.js';
 import { ApiError } from '../../utils/ApiError.js';
@@ -189,7 +188,7 @@ async function createAnalysis(userId: string, input: CreateAnalysisBody) {
       `Structured Resume JSON: ${JSON.stringify(structuredResume)}`,
     ].join('\n\n');
 
-    const aiResult = await geminiClient.generateStructuredJson({
+    const { data: aiResult, modelUsed } = await geminiClient.generateStructuredJson({
       systemInstruction: ANALYSIS_SYSTEM_INSTRUCTION,
       userPrompt,
       responseSchema: ATS_ONLY_RESPONSE_SCHEMA,
@@ -206,7 +205,7 @@ async function createAnalysis(userId: string, input: CreateAnalysisBody) {
       scoreBreakdown: baseline,
       jdComparison: null,
       suggestions: sanitizeSuggestions(aiResult.suggestions),
-      modelVersion: env.GEMINI_MODEL,
+      modelVersion: modelUsed,
     });
 
     return toAnalysisDetail(created);
@@ -226,7 +225,7 @@ async function createAnalysis(userId: string, input: CreateAnalysisBody) {
     .filter((part) => part !== null)
     .join('\n\n');
 
-  const aiResult = await geminiClient.generateStructuredJson({
+  const { data: aiResult, modelUsed } = await geminiClient.generateStructuredJson({
     systemInstruction: ANALYSIS_SYSTEM_INSTRUCTION,
     userPrompt,
     responseSchema: JD_MATCH_RESPONSE_SCHEMA,
@@ -261,7 +260,7 @@ async function createAnalysis(userId: string, input: CreateAnalysisBody) {
       relevantHighlights: aiResult.relevantHighlights.filter(Boolean),
     },
     suggestions: sanitizeSuggestions(aiResult.suggestions),
-    modelVersion: env.GEMINI_MODEL,
+    modelVersion: modelUsed,
   });
 
   return toAnalysisDetail(created);
