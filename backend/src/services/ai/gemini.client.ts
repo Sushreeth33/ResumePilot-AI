@@ -43,6 +43,8 @@ type GenerateStructuredJsonOptions<T> = {
   zodSchema: ZodType<T>;
 };
 
+const GEMINI_REQUEST_TIMEOUT_MS = 45_000;
+
 let cachedClient: GoogleGenAI | null = null;
 let cachedApiKey = '';
 
@@ -70,6 +72,9 @@ async function generateStructuredJson<T>({
   zodSchema,
 }: GenerateStructuredJsonOptions<T>): Promise<T> {
   const ai = getAiClient();
+  const startedAt = Date.now();
+
+  console.log(`[Gemini] Starting request model=${env.GEMINI_MODEL} promptChars=${userPrompt.length}`);
 
   let rawText: string | undefined;
 
@@ -81,16 +86,37 @@ async function generateStructuredJson<T>({
         systemInstruction,
         responseMimeType: 'application/json',
         responseSchema,
+        thinkingConfig: { thinkingBudget: 0 },
+        abortSignal: AbortSignal.timeout(GEMINI_REQUEST_TIMEOUT_MS),
       },
     });
 
     rawText = response.text;
+    console.log(`[Gemini] model=${env.GEMINI_MODEL} finished in ${Date.now() - startedAt}ms`);
   } catch (error) {
+    const elapsedMs = Date.now() - startedAt;
+
     if (error instanceof ApiError) {
+      console.error(`[Gemini] model=${env.GEMINI_MODEL} failed in ${elapsedMs}ms: ${error.message}`);
       throw error;
     }
 
+    const isTimeout =
+      error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
     const message = error instanceof Error ? error.message : 'Gemini API request failed.';
+
+    console.error(
+      `[Gemini] model=${env.GEMINI_MODEL} ${isTimeout ? 'timed out' : 'error'} after ${elapsedMs}ms: ${message}`,
+    );
+
+    if (isTimeout) {
+      throw new ApiError(
+        HTTP_STATUS.GATEWAY_TIMEOUT,
+        `Gemini API request timed out after ${GEMINI_REQUEST_TIMEOUT_MS / 1000}s.`,
+        'AI_TIMEOUT',
+      );
+    }
+
     throw new ApiError(HTTP_STATUS.BAD_GATEWAY, message, 'AI_PROVIDER_ERROR');
   }
 

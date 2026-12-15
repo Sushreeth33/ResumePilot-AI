@@ -1,6 +1,9 @@
+import dns from 'node:dns';
 import { app } from './app.js';
 import { connectDatabase } from './config/db.js';
 import { env } from './config/env.js';
+
+dns.setDefaultResultOrder('ipv4first');
 
 async function bootstrap() {
   try {
