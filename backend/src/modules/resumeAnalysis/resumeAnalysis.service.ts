@@ -296,8 +296,24 @@ async function getUserAnalysisById(userId: string, analysisId: string) {
   return toAnalysisDetail(analysis);
 }
 
+async function deleteUserAnalysis(userId: string, analysisId: string) {
+  const deleted = await ResumeAnalysisModel.findOneAndDelete({
+    _id: new Types.ObjectId(analysisId),
+    userId: new Types.ObjectId(userId),
+  });
+
+  if (!deleted) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Analysis not found.', 'ANALYSIS_NOT_FOUND');
+  }
+
+  return {
+    analysisId: deleted._id.toString(),
+  };
+}
+
 export const resumeAnalysisService = {
   createAnalysis,
   listUserAnalyses,
   getUserAnalysisById,
+  deleteUserAnalysis,
 };

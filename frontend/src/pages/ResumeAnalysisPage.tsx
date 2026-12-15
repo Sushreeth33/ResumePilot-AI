@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import axios from 'axios';
 import { Link, useParams } from 'react-router-dom';
-import { getAnalyses, getAnalysisById, runAnalysis } from '../services/analysisService';
+import {
+  deleteAnalysis,
+  getAnalyses,
+  getAnalysisById,
+  runAnalysis,
+} from '../services/analysisService';
 import { getResumeById } from '../services/resumeService';
 import type {
   AnalysisType,
@@ -128,6 +133,7 @@ export function ResumeAnalysisPage() {
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [activeAnalysis, setActiveAnalysis] = useState<ResumeAnalysisDetail | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [deletingAnalysisId, setDeletingAnalysisId] = useState<string | null>(null);
 
   const loadWorkspace = useCallback(async () => {
     if (!id) {
@@ -214,6 +220,34 @@ export function ResumeAnalysisPage() {
       setAnalysisError(getFriendlyError(error, 'Failed to load analysis details.'));
     } finally {
       setIsLoadingDetail(false);
+    }
+  }
+
+  async function handleDeleteHistory(analysisId: string) {
+    if (!window.confirm('Delete this analysis run?')) {
+      return;
+    }
+
+    try {
+      setDeletingAnalysisId(analysisId);
+      setAnalysisError('');
+      await deleteAnalysis(analysisId);
+
+      const remaining = history.filter((item) => item.analysisId !== analysisId);
+      setHistory(remaining);
+
+      if (activeAnalysis?.analysisId === analysisId) {
+        if (remaining.length > 0) {
+          const nextDetail = await getAnalysisById(remaining[0].analysisId);
+          setActiveAnalysis(nextDetail);
+        } else {
+          setActiveAnalysis(null);
+        }
+      }
+    } catch (error) {
+      setAnalysisError(getFriendlyError(error, 'Failed to delete analysis.'));
+    } finally {
+      setDeletingAnalysisId(null);
     }
   }
 
@@ -669,33 +703,47 @@ export function ResumeAnalysisPage() {
                     const tone = getScoreTone(item.overallScore);
 
                     return (
-                      <button
+                      <div
                         key={item.analysisId}
-                        type="button"
-                        onClick={() => void handleSelectHistory(item.analysisId)}
-                        className={`w-full rounded-lg border p-3 text-left transition ${
+                        className={`rounded-lg border p-3 transition ${
                           isSelected
                             ? 'border-cyan-600 bg-cyan-50/60'
                             : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="rounded bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white">
-                            {item.analysisType === 'JD_MATCH' ? 'JD Match' : 'ATS Check'}
-                          </span>
-                          <span className={`text-sm font-bold ${tone.text}`}>
-                            {item.overallScore}/100
-                          </span>
-                        </div>
-                        {item.jobTitle ? (
-                          <p className="mt-1.5 truncate text-xs font-semibold text-slate-900">
-                            {item.jobTitle}
+                        <button
+                          type="button"
+                          onClick={() => void handleSelectHistory(item.analysisId)}
+                          className="w-full text-left"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="rounded bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white">
+                              {item.analysisType === 'JD_MATCH' ? 'JD Match' : 'ATS Check'}
+                            </span>
+                            <span className={`text-sm font-bold ${tone.text}`}>
+                              {item.overallScore}/100
+                            </span>
+                          </div>
+                          {item.jobTitle ? (
+                            <p className="mt-1.5 truncate text-xs font-semibold text-slate-900">
+                              {item.jobTitle}
+                            </p>
+                          ) : null}
+                          <p className="mt-1 text-[11px] text-slate-500">
+                            {formatTimestamp(item.createdAt)}
                           </p>
-                        ) : null}
-                        <p className="mt-1 text-[11px] text-slate-500">
-                          {formatTimestamp(item.createdAt)}
-                        </p>
-                      </button>
+                        </button>
+                        <div className="mt-2 flex justify-end border-t border-slate-100 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteHistory(item.analysisId)}
+                            disabled={deletingAnalysisId === item.analysisId}
+                            className="text-[11px] font-semibold text-red-600 hover:text-red-700 disabled:opacity-60"
+                          >
+                            {deletingAnalysisId === item.analysisId ? 'Deleting...' : 'Delete'}
+                          </button>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>

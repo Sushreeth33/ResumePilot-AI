@@ -48,3 +48,20 @@ export const getAnalysisById = asyncHandler(async (request, response) => {
     data: analysis,
   });
 });
+
+export const deleteAnalysis = asyncHandler(async (request, response) => {
+  if (!request.user) {
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Authentication is required.', 'AUTH_REQUIRED');
+  }
+
+  const result = await resumeAnalysisService.deleteUserAnalysis(
+    request.user.id,
+    request.params.id,
+  );
+
+  response.status(HTTP_STATUS.OK).json({
+    success: true,
+    message: 'Analysis deleted successfully.',
+    data: result,
+  });
+});

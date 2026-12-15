@@ -69,6 +69,7 @@ Instead of asking an LLM to invent an arbitrary score out of 100, ResumePilot AI
 | `POST` | `/api/analyses` | JWT | Run `ATS_ONLY` or `JD_MATCH` analysis (`{ resumeId, jobTitle?, jobDescription? }`) |
 | `GET` | `/api/analyses?resumeId=:id` | JWT | List user's analyses (optionally filtered by `resumeId`) |
 | `GET` | `/api/analyses/:id` | JWT | Get full analysis details, score breakdown, JD comparison, and suggestions |
+| `DELETE` | `/api/analyses/:id` | JWT | Delete an individual analysis owned by the authenticated user |
 
 ---
 

@@ -60,3 +60,7 @@ export type CreateAnalysisPayload = {
   jobTitle?: string;
   jobDescription?: string;
 };
+
+export type DeleteAnalysisData = {
+  analysisId: string;
+};
